@@ -1,0 +1,33 @@
+:root {
+  /* Neutrals */
+  --bg-base: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-linen: #f3ede3;
+  --bg-linen-deep: #e8dfd2;
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --border-subtle: #e4ddd2;
+  --border-strong: #cfc6b8;
+
+  /* Core Brand Colors (2 Core + 1 Accent) */
+  --brand-primary: #bd3f2e;
+  --brand-primary-hover: #a33425;
+  --brand-primary-soft: #f9ebe8;
+  --brand-secondary: #1f4e46;
+  --brand-secondary-soft: #e6efed;
+  --brand-accent: #f3d27a;
+
+  /* Typography */
+  --font-display: var(--font-fraunces), 'Fraunces', Georgia, serif;
+  --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  /* Elevation (selective use only, R-12) */
+  --shadow-strip: 0 12px 28px -8px rgba(28, 25, 23, 0.14), 0 2px 6px rgba(28, 25, 23, 0.06);
+  --shadow-popover: 0 14px 34px -8px rgba(28, 25, 23, 0.16);
+}
