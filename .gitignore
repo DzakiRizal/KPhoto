@@ -15,6 +15,7 @@ next-env.d.ts
 # Environment variables (jangan commit kredensial TURN)
 .env
 .env*.local
+.env.example
 
 # Logs
 npm-debug.log*

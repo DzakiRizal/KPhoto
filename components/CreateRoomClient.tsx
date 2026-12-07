@@ -30,15 +30,26 @@ export function CreateRoomClient() {
   const [mode, setMode] = useState<RoomMode>(1);
   const [frameSource, setFrameSource] = useState<FrameSource>('template');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(initialTemplate);
-  const [customFrame, setCustomFrame] = useState<CustomFrameData | null>(null);
-  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  const [selectedPreset, setSelectedPreset] = useState<{
+    preset: PresetFrame;
+    data: CustomFrameData;
+  } | null>(null);
   const [presetError, setPresetError] = useState<string>('');
   const [loadingPresetId, setLoadingPresetId] = useState<string | null>(null);
+  const [customFrame, setCustomFrame] = useState<CustomFrameData | null>(null);
+
+  const selectedTemplate =
+    STRIP_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? STRIP_TEMPLATES[0];
+
+  const handleSelectStripTemplate = (templateId: string) => {
+    setSelectedTemplateId(templateId);
+    setSelectedPreset(null);
+    setPresetError('');
+  };
 
   const handleSelectPresetFrame = async (preset: PresetFrame) => {
     setPresetError('');
     setLoadingPresetId(preset.id);
-    setSelectedPresetId(preset.id);
     try {
       const res = await fetch(preset.src);
       if (!res.ok) {
@@ -48,35 +59,38 @@ export function CreateRoomClient() {
       const result = await processPngFrame(blob, preset.name);
       if (result.error || !result.frame) {
         setPresetError(result.error || 'Frame tidak valid.');
-        setCustomFrame(null);
+        setSelectedPreset(null);
       } else {
-        setCustomFrame(result.frame);
+        setSelectedPreset({ preset, data: result.frame });
       }
     } catch {
       setPresetError('Gagal memuat frame bawaan.');
-      setCustomFrame(null);
+      setSelectedPreset(null);
     } finally {
       setLoadingPresetId(null);
     }
   };
 
-  const selectedTemplate =
-    STRIP_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? STRIP_TEMPLATES[0];
+  const activeFrameData =
+    frameSource === 'template' ? selectedPreset?.data ?? null : customFrame;
 
-  const isCustomValid =
-    frameSource === 'custom' && mode !== 1 && customFrame !== null && customFrame.holes.length > 0;
-  const canStart = frameSource === 'template' || isCustomValid;
+  const canStart =
+    frameSource === 'template'
+      ? selectedPreset !== null
+        ? mode !== 1 && selectedPreset.data.holes.length > 0
+        : true
+      : mode !== 1 && customFrame !== null && customFrame.holes.length > 0;
 
   const handleStart = () => {
     if (!canStart) return;
-    if (mode === 1) {
+    if (mode === 1 && !activeFrameData) {
       router.push(`/room/solo?template=${encodeURIComponent(selectedTemplate.id)}`);
       return;
     }
     const token = generateRoomToken();
-    if (frameSource === 'custom' && customFrame) {
+    if (activeFrameData) {
       try {
-        sessionStorage.setItem(`kphoto-frame-${token}`, JSON.stringify(customFrame));
+        sessionStorage.setItem(`kphoto-frame-${token}`, JSON.stringify(activeFrameData));
       } catch {
         // ignore storage quota errors
       }
@@ -165,31 +179,85 @@ export function CreateRoomClient() {
             </div>
 
             {frameSource === 'template' ? (
-              <div className="create-templates-grid">
-                {STRIP_TEMPLATES.map((tpl) => {
-                  const isSelected = tpl.id === selectedTemplate.id;
-                  return (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      className={`create-template-card ${
-                        isSelected ? 'create-template-card--selected' : ''
-                      }`}
-                      onClick={() => setSelectedTemplateId(tpl.id)}
-                      aria-pressed={isSelected}
-                    >
-                      <div className="create-template-card__preview">
-                        <PhotoStripMockup template={tpl} compact />
-                      </div>
-                      <div className="create-template-card__info">
-                        <span className="template-card__layout">{tpl.layout}</span>
-                        <strong className="create-template-card__name">{tpl.name}</strong>
-                        <span className="create-template-card__cat">{tpl.category}</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <>
+                <div className="create-templates-grid">
+                  {STRIP_TEMPLATES.map((tpl) => {
+                    const isSelected = selectedPreset === null && tpl.id === selectedTemplate.id;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        className={`create-template-card ${
+                          isSelected ? 'create-template-card--selected' : ''
+                        }`}
+                        onClick={() => handleSelectStripTemplate(tpl.id)}
+                        aria-pressed={isSelected}
+                      >
+                        <div className="create-template-card__preview">
+                          <PhotoStripMockup template={tpl} compact />
+                        </div>
+                        <div className="create-template-card__info">
+                          <span className="template-card__layout">{tpl.layout}</span>
+                          <strong className="create-template-card__name">{tpl.name}</strong>
+                          <span className="create-template-card__cat">{tpl.category}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {PRESET_FRAMES.map((preset) => {
+                    const isSelected = selectedPreset?.preset.id === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        disabled={loadingPresetId !== null}
+                        className={`create-template-card ${
+                          isSelected ? 'create-template-card--selected' : ''
+                        }`}
+                        onClick={() => void handleSelectPresetFrame(preset)}
+                        aria-pressed={isSelected}
+                      >
+                        <div className="create-template-card__preview">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={preset.src}
+                            alt={preset.name}
+                            className="preset-frame-card__img"
+                          />
+                        </div>
+                        <div className="create-template-card__info">
+                          <span className="template-card__layout">PNG</span>
+                          <strong className="create-template-card__name">
+                            {loadingPresetId === preset.id ? 'Memuat…' : preset.name}
+                          </strong>
+                          <span className="create-template-card__cat">
+                            {isSelected && selectedPreset
+                              ? `${selectedPreset.data.holes.length} lubang`
+                              : 'Frame Bawaan'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {presetError && (
+                  <div className="room-alert room-alert--warning" role="alert" style={{ marginTop: 14 }}>
+                    <p>{presetError}</p>
+                  </div>
+                )}
+
+                {selectedPreset && mode === 1 && (
+                  <div className="room-alert room-alert--warning" role="status" style={{ marginTop: 14 }}>
+                    <p>
+                      <strong>{selectedPreset.preset.name}</strong> tersedia untuk mode{' '}
+                      <strong>2 Orang</strong> dan <strong>4 Orang</strong>. Pilih mode 2 atau 4
+                      orang di atas untuk memulai.
+                    </p>
+                  </div>
+                )}
+              </>
             ) : (
               <div style={{ marginTop: 18 }}>
                 {mode === 1 && (
@@ -200,53 +268,7 @@ export function CreateRoomClient() {
                     </p>
                   </div>
                 )}
-
-                {PRESET_FRAMES.length > 0 && (
-                  <div className="preset-frames-block">
-                    <p className="preset-frames-label">Pilih Frame PNG Bawaan atau unggah milikmu:</p>
-                    <div className="preset-frames-grid">
-                      {PRESET_FRAMES.map((preset) => {
-                        const isSelected = selectedPresetId === preset.id && customFrame !== null;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            disabled={loadingPresetId !== null}
-                            aria-pressed={isSelected}
-                            className={`preset-frame-card ${
-                              isSelected ? 'preset-frame-card--selected' : ''
-                            }`}
-                            onClick={() => void handleSelectPresetFrame(preset)}
-                          >
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={preset.src}
-                              alt={preset.name}
-                              className="preset-frame-card__img"
-                            />
-                            <span className="preset-frame-card__name">
-                              {loadingPresetId === preset.id ? 'Memuat…' : preset.name}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {presetError && (
-                      <div className="room-alert room-alert--warning" role="alert" style={{ marginTop: 10 }}>
-                        <p>{presetError}</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <FrameUploader
-                  value={customFrame}
-                  onChange={(frame) => {
-                    setSelectedPresetId(null);
-                    setPresetError('');
-                    setCustomFrame(frame);
-                  }}
-                />
+                <FrameUploader value={customFrame} onChange={setCustomFrame} />
               </div>
             )}
           </section>
@@ -267,9 +289,16 @@ export function CreateRoomClient() {
               </span>
               <span>·</span>
               {frameSource === 'template' ? (
-                <span>
-                  Templat: <strong>{selectedTemplate.name}</strong> ({selectedTemplate.layout})
-                </span>
+                selectedPreset ? (
+                  <span>
+                    Templat: <strong>{selectedPreset.preset.name}</strong> (
+                    {selectedPreset.data.holes.length} lubang)
+                  </span>
+                ) : (
+                  <span>
+                    Templat: <strong>{selectedTemplate.name}</strong> ({selectedTemplate.layout})
+                  </span>
+                )
               ) : customFrame ? (
                 <span>
                   Frame Custom: <strong>{customFrame.holes.length} lubang</strong>
