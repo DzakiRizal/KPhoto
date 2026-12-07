@@ -16,7 +16,7 @@ export function detectHoles(img: ImageDataLike, opts: DetectHolesOptions = {}): 
   const { width, height, data } = img;
   if (width <= 0 || height <= 0) return [];
 
-  const alphaMax = opts.alphaMax ?? 16;
+  const alphaMax = opts.alphaMax ?? 64;
   const minArea = opts.minArea ?? width * height * 0.02;
   const maxHoles = opts.maxHoles ?? 8;
 
@@ -80,7 +80,9 @@ export function detectHoles(img: ImageDataLike, opts: DetectHolesOptions = {}): 
 
     const w = maxX - minX + 1;
     const h = maxY - minY + 1;
-    if (w * h >= minArea) {
+    const touchesBorder =
+      minX === 0 || minY === 0 || maxX === width - 1 || maxY === height - 1;
+    if (!touchesBorder && w * h >= minArea) {
       rawBoxes.push({ x: minX, y: minY, w, h });
     }
   }

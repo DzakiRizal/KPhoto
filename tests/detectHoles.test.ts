@@ -91,3 +91,26 @@ test('detectHoles: pengurutan baris tetap konsisten saat 3 lubang bergeser berta
     { x: 10, y: 70, w: 30, h: 30 },
   ]);
 });
+
+test('detectHoles: mengabaikan margin transparan luar yang menyentuh tepi gambar dan mendukung alpha < 64', () => {
+  const img = createOpaqueImage(120, 120);
+  // Carve outer transparent border (touches image edges)
+  carveHole(img, 0, 0, 120, 10);
+  carveHole(img, 0, 0, 10, 120);
+  carveHole(img, 110, 0, 10, 120);
+  carveHole(img, 0, 110, 120, 10);
+
+  // Carve 2 interior holes, one with semi-transparent alpha = 47
+  carveHole(img, 25, 25, 70, 30);
+  for (let row = 65; row < 95; row++) {
+    for (let col = 25; col < 95; col++) {
+      img.data[(row * img.width + col) * 4 + 3] = 47;
+    }
+  }
+
+  const holes = detectHoles(img);
+  assert.deepEqual(holes, [
+    { x: 25, y: 25, w: 70, h: 30 },
+    { x: 25, y: 65, w: 70, h: 30 },
+  ]);
+});
