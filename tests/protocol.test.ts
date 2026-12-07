@@ -25,6 +25,7 @@ test('parseMsg: menerima pesan valid (hello, roster, config, round, shot, end, e
     }
   );
   assert.deepEqual(parseMsg({ t: 'round', i: 2 }), { t: 'round', i: 2 });
+  assert.deepEqual(parseMsg({ t: 'round', i: 1, single: true }), { t: 'round', i: 1, single: true });
   assert.deepEqual(parseMsg({ t: 'end' }), { t: 'end' });
   assert.deepEqual(parseMsg({ t: 'error', code: 'room-full', message: 'Penuh' }), {
     t: 'error',

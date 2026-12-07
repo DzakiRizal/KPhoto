@@ -36,7 +36,7 @@ export function SoloPngFrameStudio({ frame, frameBuffer }: SoloPngFrameStudioPro
   const timerRef = useRef<number | null>(null);
   const urlsRef = useRef<string[]>([]);
   const filterCssRef = useRef<string>('none');
-  const runRoundRef = useRef<(roundIdx: number) => void>(() => {});
+  const runRoundRef = useRef<(roundIdx: number, singleOnly?: boolean) => void>(() => {});
 
   const totalRounds = frame.holes.length;
   const currentFilterCss = FILTER_OPTIONS.find((f) => f.id === filterId)?.cssFilter ?? 'none';
@@ -113,7 +113,7 @@ export function SoloPngFrameStudio({ frame, frameBuffer }: SoloPngFrameStudioPro
   }, []);
 
   const runRound = useCallback(
-    (roundIdx: number) => {
+    (roundIdx: number, singleOnly = false) => {
       clearTimer();
       setPhase('shooting');
       setActiveRound(roundIdx);
@@ -142,8 +142,8 @@ export function SoloPngFrameStudio({ frame, frameBuffer }: SoloPngFrameStudioPro
             })
             .catch(() => {})
             .finally(() => {
-              if (roundIdx + 1 < totalRounds) {
-                window.setTimeout(() => runRoundRef.current(roundIdx + 1), 450);
+              if (!singleOnly && roundIdx + 1 < totalRounds) {
+                window.setTimeout(() => runRoundRef.current(roundIdx + 1, false), 450);
               } else {
                 setPhase('done');
                 setActiveRound(null);
@@ -165,7 +165,12 @@ export function SoloPngFrameStudio({ frame, frameBuffer }: SoloPngFrameStudioPro
   const handleStart = () => {
     if (!localStream) return;
     resetShots();
-    runRound(0);
+    runRound(0, false);
+  };
+
+  const handleRetakeRound = (roundIdx: number) => {
+    if (!localStream || phase === 'shooting') return;
+    runRound(roundIdx, true);
   };
 
   const handleUploadPhotos = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -276,6 +281,8 @@ export function SoloPngFrameStudio({ frame, frameBuffer }: SoloPngFrameStudioPro
           mode={1}
           shotsByRound={shotsByRound}
           activeRound={activeRound}
+          onRetakeRound={localStream && phase === 'done' ? handleRetakeRound : undefined}
+          retakeDisabled={phase === 'shooting'}
         />
 
         {phase === 'done' && (

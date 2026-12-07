@@ -51,6 +51,7 @@ function ActiveRoomView({
   const roundIntervalRef = useRef<number | null>(null);
   const hostWaitTimerRef = useRef<number | null>(null);
   const hostAdvancedRoundRef = useRef<number>(-1);
+  const hostSingleRoundRef = useRef<boolean>(false);
   const myIdRef = useRef<string>('');
   const peersRef = useRef<string[]>([]);
   const filterCssRef = useRef<string>('none');
@@ -96,10 +97,11 @@ function ActiveRoomView({
       hostWaitTimerRef.current = null;
     }
     const nextRound = roundIdx + 1;
-    if (nextRound < totalRoundsRef.current) {
+    if (!hostSingleRoundRef.current && nextRound < totalRoundsRef.current) {
       broadcastRef.current({ t: 'round', i: nextRound });
       runLocalRoundRef.current(nextRound);
     } else {
+      hostSingleRoundRef.current = false;
       broadcastRef.current({ t: 'end' });
       setPhase('done');
       setActiveRound(null);
@@ -288,10 +290,19 @@ function ActiveRoomView({
     lockSession();
     resetShots();
     setSessionPeers([...peers]);
+    hostSingleRoundRef.current = false;
     hostAdvancedRoundRef.current = -1;
     broadcast({ t: 'start' });
     broadcast({ t: 'round', i: 0 });
     runLocalRound(0);
+  };
+
+  const handleRetakeRound = (roundIdx: number) => {
+    if (!isHost || phase !== 'done') return;
+    hostSingleRoundRef.current = true;
+    hostAdvancedRoundRef.current = -1;
+    broadcast({ t: 'round', i: roundIdx, single: true });
+    runLocalRound(roundIdx);
   };
 
   const handleCopyToken = async () => {
@@ -452,6 +463,8 @@ function ActiveRoomView({
                 mode={mode}
                 shotsByRound={shotsByRound}
                 activeRound={activeRound}
+                onRetakeRound={isHost && phase === 'done' ? handleRetakeRound : undefined}
+                retakeDisabled={phase === 'shooting'}
               />
 
               {phase === 'done' && (

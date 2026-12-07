@@ -8,6 +8,8 @@ interface RoundThumbnailsProps {
   mode: RoomMode;
   shotsByRound: Record<number, Record<string, string>>;
   activeRound: number | null;
+  onRetakeRound?: (roundIdx: number) => void;
+  retakeDisabled?: boolean;
 }
 
 export function RoundThumbnails({
@@ -16,6 +18,8 @@ export function RoundThumbnails({
   mode,
   shotsByRound,
   activeRound,
+  onRetakeRound,
+  retakeDisabled = false,
 }: RoundThumbnailsProps) {
   const gridClass =
     mode === 4
@@ -51,14 +55,27 @@ export function RoundThumbnails({
                       />
                     ) : (
                       <span className="round-thumb__empty">
-                        {hasAnyShot ? '—' : roundIdx + 1}
+                        {hasAnyShot ? '-' : roundIdx + 1}
                       </span>
                     )}
                   </div>
                 );
               })}
             </div>
-            <span className="round-thumb__caption">Foto {roundIdx + 1}</span>
+            <div className="round-thumb__footer">
+              <span className="round-thumb__caption">Foto {roundIdx + 1}</span>
+              {onRetakeRound && hasAnyShot && (
+                <button
+                  type="button"
+                  className="round-thumb__retake"
+                  disabled={retakeDisabled}
+                  aria-label={`Foto ulang Foto ${roundIdx + 1}`}
+                  onClick={() => onRetakeRound(roundIdx)}
+                >
+                  Ulangi
+                </button>
+              )}
+            </div>
           </div>
         );
       })}

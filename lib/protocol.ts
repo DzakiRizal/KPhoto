@@ -20,7 +20,7 @@ export type Msg =
   | ({ t: 'config' } & RoomConfig)
   | { t: 'frame'; png: ArrayBuffer }
   | { t: 'start' }
-  | { t: 'round'; i: number }
+  | { t: 'round'; i: number; single?: boolean }
   | { t: 'shot'; i: number; img: ArrayBuffer }
   | { t: 'end' }
   | { t: 'error'; code: 'room-full' | 'session-started'; message: string };
@@ -116,7 +116,8 @@ export function parseMsg(data: unknown): Msg | null {
       if (typeof raw.i !== 'number' || !Number.isInteger(raw.i) || raw.i < 0 || raw.i >= MAX_SLOTS) {
         return null;
       }
-      return { t: 'round', i: raw.i };
+      if (raw.single !== undefined && typeof raw.single !== 'boolean') return null;
+      return raw.single !== undefined ? { t: 'round', i: raw.i, single: raw.single } : { t: 'round', i: raw.i };
     }
     case 'shot': {
       if (typeof raw.i !== 'number' || !Number.isInteger(raw.i) || raw.i < 0 || raw.i >= MAX_SLOTS) {
