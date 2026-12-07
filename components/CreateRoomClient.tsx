@@ -77,13 +77,26 @@ export function CreateRoomClient() {
   const canStart =
     frameSource === 'template'
       ? selectedPreset !== null
-        ? mode !== 1 && selectedPreset.data.holes.length > 0
+        ? selectedPreset.data.holes.length > 0
         : true
-      : mode !== 1 && customFrame !== null && customFrame.holes.length > 0;
+      : customFrame !== null && customFrame.holes.length > 0;
 
   const handleStart = () => {
     if (!canStart) return;
-    if (mode === 1 && !activeFrameData) {
+    if (mode === 1) {
+      if (activeFrameData) {
+        if (frameSource === 'template' && selectedPreset) {
+          router.push(`/room/solo?preset=${encodeURIComponent(selectedPreset.preset.id)}`);
+          return;
+        }
+        try {
+          sessionStorage.setItem('kphoto-solo-frame', JSON.stringify(activeFrameData));
+        } catch {
+          // ignore storage quota errors
+        }
+        router.push('/room/solo?frame=1');
+        return;
+      }
       router.push(`/room/solo?template=${encodeURIComponent(selectedTemplate.id)}`);
       return;
     }
@@ -247,27 +260,9 @@ export function CreateRoomClient() {
                     <p>{presetError}</p>
                   </div>
                 )}
-
-                {selectedPreset && mode === 1 && (
-                  <div className="room-alert room-alert--warning" role="status" style={{ marginTop: 14 }}>
-                    <p>
-                      <strong>{selectedPreset.preset.name}</strong> tersedia untuk mode{' '}
-                      <strong>2 Orang</strong> dan <strong>4 Orang</strong>. Pilih mode 2 atau 4
-                      orang di atas untuk memulai.
-                    </p>
-                  </div>
-                )}
               </>
             ) : (
               <div style={{ marginTop: 18 }}>
-                {mode === 1 && (
-                  <div className="room-alert room-alert--warning" role="status" style={{ marginBottom: 14 }}>
-                    <p>
-                      Frame PNG custom tersedia untuk mode <strong>2 Orang</strong> dan{' '}
-                      <strong>4 Orang</strong>. Pilih mode 2 atau 4 orang di atas untuk memulai.
-                    </p>
-                  </div>
-                )}
                 <FrameUploader value={customFrame} onChange={setCustomFrame} />
               </div>
             )}
