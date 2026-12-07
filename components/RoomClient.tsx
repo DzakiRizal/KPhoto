@@ -43,6 +43,7 @@ function ActiveRoomView({
   const [shotsByRound, setShotsByRound] = useState<Record<number, Record<string, string>>>({});
   const [shotBuffersByRound, setShotBuffersByRound] = useState<Array<Record<string, ArrayBuffer | undefined>>>([]);
   const [frameBuffer, setFrameBuffer] = useState<ArrayBuffer | null>(initialFramePng);
+  const [sessionPeers, setSessionPeers] = useState<string[]>([]);
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const shotBuffersRef = useRef<Map<number, Map<string, ArrayBuffer>>>(new Map());
@@ -55,7 +56,6 @@ function ActiveRoomView({
   const filterCssRef = useRef<string>('none');
   const totalRoundsRef = useRef<number>(initialConfig.slots);
   const targetAspectRef = useRef<number>(4 / 3);
-  const frameBufferRef = useRef<ArrayBuffer | null>(initialFramePng);
   const roomConfigRef = useRef<RoomConfig>(initialConfig);
   const modeRef = useRef<RoomMode>(initialMode);
   const broadcastRef = useRef<(msg: Msg) => void>(() => {});
@@ -193,10 +193,10 @@ function ActiveRoomView({
   const handleMessage = useCallback(
     (msg: Msg, fromPeerId: string) => {
       if (msg.t === 'frame') {
-        frameBufferRef.current = msg.png;
         setFrameBuffer(msg.png);
       } else if (msg.t === 'start') {
         resetShots();
+        setSessionPeers([...peersRef.current]);
         setPhase('shooting');
       } else if (msg.t === 'round') {
         runLocalRoundRef.current(msg.i);
@@ -232,6 +232,14 @@ function ActiveRoomView({
     initialConfig,
     initialFramePng,
     onTokenChange: (newToken) => {
+      try {
+        const saved = sessionStorage.getItem(`kphoto-frame-${activeToken}`);
+        if (saved) {
+          sessionStorage.setItem(`kphoto-frame-${newToken}`, saved);
+        }
+      } catch {
+        // ignore storage errors
+      }
       setActiveToken(newToken);
       const params = new URLSearchParams(window.location.search);
       router.replace(`/room/${newToken}?${params.toString()}`);
@@ -279,6 +287,7 @@ function ActiveRoomView({
     if (!isHost || peers.length < mode) return;
     lockSession();
     resetShots();
+    setSessionPeers([...peers]);
     hostAdvancedRoundRef.current = -1;
     broadcast({ t: 'start' });
     broadcast({ t: 'round', i: 0 });
@@ -439,7 +448,7 @@ function ActiveRoomView({
 
               <RoundThumbnails
                 totalRounds={totalRounds}
-                peers={peers}
+                peers={sessionPeers.length > 0 ? sessionPeers : peers}
                 mode={mode}
                 shotsByRound={shotsByRound}
                 activeRound={activeRound}
@@ -449,7 +458,7 @@ function ActiveRoomView({
                 <ResultCanvas
                   token={activeToken}
                   mode={mode}
-                  peers={peers}
+                  peers={sessionPeers.length > 0 ? sessionPeers : peers}
                   shotsByRound={shotBuffersByRound}
                   template={roomConfig.hasFrame ? undefined : activeTemplate}
                   customFrame={

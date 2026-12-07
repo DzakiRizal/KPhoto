@@ -74,3 +74,20 @@ test('detectHoles: mengabaikan area transparan di bawah 2% luas frame', () => {
   const holes = detectHoles(img);
   assert.deepEqual(holes, []);
 });
+
+test('detectHoles: pengurutan baris tetap konsisten saat 3 lubang bergeser bertahap', () => {
+  const img = createOpaqueImage(150, 120);
+  // Three holes on the same visual row with slight y offsets, plus one below
+  carveHole(img, 100, 18, 30, 30);
+  carveHole(img, 55, 14, 30, 30);
+  carveHole(img, 10, 10, 30, 30);
+  carveHole(img, 10, 70, 30, 30);
+
+  const holes = detectHoles(img);
+  assert.deepEqual(holes, [
+    { x: 10, y: 10, w: 30, h: 30 },
+    { x: 55, y: 14, w: 30, h: 30 },
+    { x: 100, y: 18, w: 30, h: 30 },
+    { x: 10, y: 70, w: 30, h: 30 },
+  ]);
+});

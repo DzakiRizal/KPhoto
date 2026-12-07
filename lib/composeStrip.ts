@@ -57,7 +57,7 @@ function drawCoverBitmap(
   ctx.drawImage(bitmap, sx, sy, sw, sh, target.x, target.y, target.w, target.h);
 }
 
-function drawPattern(
+export function drawPattern(
   ctx: CanvasRenderingContext2D,
   pattern: StripTemplate['pattern'],
   canvasW: number,

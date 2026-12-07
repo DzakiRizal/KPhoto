@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { STRIP_TEMPLATES } from '../data/templates';
+import { PRESET_FRAMES, PresetFrame, STRIP_TEMPLATES } from '../data/templates';
+import { processPngFrame } from '../lib/processPngFrame';
 import { generateRoomToken } from '../lib/roomToken';
 import { CustomFrameData, FrameUploader } from './FrameUploader';
 import { CameraIcon, ChevronLeftIcon, KPhotoLogoMark } from './Icons';
@@ -30,6 +31,34 @@ export function CreateRoomClient() {
   const [frameSource, setFrameSource] = useState<FrameSource>('template');
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(initialTemplate);
   const [customFrame, setCustomFrame] = useState<CustomFrameData | null>(null);
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
+  const [presetError, setPresetError] = useState<string>('');
+  const [loadingPresetId, setLoadingPresetId] = useState<string | null>(null);
+
+  const handleSelectPresetFrame = async (preset: PresetFrame) => {
+    setPresetError('');
+    setLoadingPresetId(preset.id);
+    setSelectedPresetId(preset.id);
+    try {
+      const res = await fetch(preset.src);
+      if (!res.ok) {
+        throw new Error('Gagal memuat gambar frame.');
+      }
+      const blob = await res.blob();
+      const result = await processPngFrame(blob, preset.name);
+      if (result.error || !result.frame) {
+        setPresetError(result.error || 'Frame tidak valid.');
+        setCustomFrame(null);
+      } else {
+        setCustomFrame(result.frame);
+      }
+    } catch {
+      setPresetError('Gagal memuat frame bawaan.');
+      setCustomFrame(null);
+    } finally {
+      setLoadingPresetId(null);
+    }
+  };
 
   const selectedTemplate =
     STRIP_TEMPLATES.find((t) => t.id === selectedTemplateId) ?? STRIP_TEMPLATES[0];
@@ -171,7 +200,53 @@ export function CreateRoomClient() {
                     </p>
                   </div>
                 )}
-                <FrameUploader value={customFrame} onChange={setCustomFrame} />
+
+                {PRESET_FRAMES.length > 0 && (
+                  <div className="preset-frames-block">
+                    <p className="preset-frames-label">Pilih Frame PNG Bawaan atau unggah milikmu:</p>
+                    <div className="preset-frames-grid">
+                      {PRESET_FRAMES.map((preset) => {
+                        const isSelected = selectedPresetId === preset.id && customFrame !== null;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            disabled={loadingPresetId !== null}
+                            aria-pressed={isSelected}
+                            className={`preset-frame-card ${
+                              isSelected ? 'preset-frame-card--selected' : ''
+                            }`}
+                            onClick={() => void handleSelectPresetFrame(preset)}
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={preset.src}
+                              alt={preset.name}
+                              className="preset-frame-card__img"
+                            />
+                            <span className="preset-frame-card__name">
+                              {loadingPresetId === preset.id ? 'Memuat…' : preset.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {presetError && (
+                      <div className="room-alert room-alert--warning" role="alert" style={{ marginTop: 10 }}>
+                        <p>{presetError}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <FrameUploader
+                  value={customFrame}
+                  onChange={(frame) => {
+                    setSelectedPresetId(null);
+                    setPresetError('');
+                    setCustomFrame(frame);
+                  }}
+                />
               </div>
             )}
           </section>

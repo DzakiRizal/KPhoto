@@ -1,25 +1,15 @@
 'use client';
 
 import { ChangeEvent, useRef, useState } from 'react';
-import { detectHoles } from '../lib/detectHoles';
-import { Rect } from '../lib/protocol';
+import { CustomFrameData, processPngFrame } from '../lib/processPngFrame';
 import { DownloadIcon, UploadIcon } from './Icons';
 
-export interface CustomFrameData {
-  pngDataUrl: string;
-  holes: Rect[];
-  width: number;
-  height: number;
-  fileName: string;
-}
+export type { CustomFrameData };
 
 interface FrameUploaderProps {
   value: CustomFrameData | null;
   onChange: (frame: CustomFrameData | null) => void;
 }
-
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const MAX_FRAME_WIDTH = 1200;
 
 function downloadGuideTemplate() {
   const width = 800;
@@ -73,67 +63,13 @@ export function FrameUploader({ value, onChange }: FrameUploaderProps) {
 
     setError('');
     setWarning('');
-
-    if (file.type !== 'image/png') {
-      setError('Format file harus PNG (.png) dengan area transparan untuk foto.');
-      onChange(null);
-      return;
-    }
-
-    if (file.size > MAX_FILE_BYTES) {
-      setError('Ukuran file PNG maksimal 5 MB.');
-      onChange(null);
-      return;
-    }
-
     setProcessing(true);
+
     try {
-      const bitmap = await createImageBitmap(file);
-      const scale = bitmap.width > MAX_FRAME_WIDTH ? MAX_FRAME_WIDTH / bitmap.width : 1;
-      const targetW = Math.max(1, Math.round(bitmap.width * scale));
-      const targetH = Math.max(1, Math.round(bitmap.height * scale));
-
-      const canvas = document.createElement('canvas');
-      canvas.width = targetW;
-      canvas.height = targetH;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        throw new Error('Canvas tidak tersedia.');
-      }
-
-      ctx.clearRect(0, 0, targetW, targetH);
-      ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-      bitmap.close();
-
-      const imgData = ctx.getImageData(0, 0, targetW, targetH);
-      const rawHoles = detectHoles(imgData, { maxHoles: 9 });
-
-      if (rawHoles.length === 0) {
-        setError(
-          'Tidak ada lubang transparan yang terdeteksi pada frame PNG ini. Pastikan area foto memiliki alpha transparan dan luas minimal 2%.'
-        );
-        onChange(null);
-        return;
-      }
-
-      const holes = rawHoles.slice(0, 8);
-      if (rawHoles.length > 8) {
-        setWarning(
-          'Terdeteksi lebih dari 8 lubang transparan. Maksimal 8 lubang pertama yang akan digunakan.'
-        );
-      }
-
-      const pngDataUrl = canvas.toDataURL('image/png');
-      onChange({
-        pngDataUrl,
-        holes,
-        width: targetW,
-        height: targetH,
-        fileName: file.name,
-      });
-    } catch {
-      setError('Gagal membaca file PNG. Pastikan file gambar valid.');
-      onChange(null);
+      const result = await processPngFrame(file, file.name);
+      setError(result.error);
+      setWarning(result.warning);
+      onChange(result.frame);
     } finally {
       setProcessing(false);
     }
@@ -157,7 +93,7 @@ export function FrameUploader({ value, onChange }: FrameUploaderProps) {
           onClick={() => inputRef.current?.click()}
         >
           <UploadIcon size={18} />
-          <span>{processing ? 'Memproses PNG…' : value ? 'Ganti Frame PNG' : 'Pilih Frame PNG'}</span>
+          <span>{processing ? 'Memproses PNG…' : value ? 'Unggah Frame Lain' : 'Pilih Frame PNG'}</span>
         </button>
 
         <button type="button" className="btn btn-secondary" onClick={downloadGuideTemplate}>

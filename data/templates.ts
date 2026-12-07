@@ -49,7 +49,7 @@ export const FRAME_PALETTES: { id: string; label: string; bg: string; text: stri
 export const STRIP_TEMPLATES: StripTemplate[] = [
   {
     id: 'krem-klasik',
-    name: 'Krem Klasik',
+    name: 'Putih Klasik',
     category: 'Klasik',
     layout: '1x4',
     frameBg: '#FFFFFF',
@@ -62,7 +62,7 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
   },
   {
     id: 'darkroom-arang',
-    name: 'Darkroom Arang',
+    name: 'Hitam Monokrom',
     category: 'Film',
     layout: '1x4',
     frameBg: '#1C1917',
@@ -73,84 +73,18 @@ export const STRIP_TEMPLATES: StripTemplate[] = [
     accentDot: '#F3D27A',
     description: 'Kontras gelap ala kamar gelap analog dengan filter hitam-putih tajam.',
   },
-  {
-    id: 'terakota-hangat',
-    name: 'Terakota Hangat',
-    category: 'Editorial',
-    layout: '2x2',
-    frameBg: '#BD3F2E',
-    frameText: '#FFFFFF',
-    pattern: 'dots',
-    filter: 'warm',
-    caption: 'KPhoto · Akhir Pekan',
-    accentDot: '#F3D27A',
-    description: 'Grid 2×2 bernuansa hangat dengan aksen bintik halus di tepi bingkai.',
-  },
-  {
-    id: 'hutan-sage',
-    name: 'Hutan Sage',
-    category: 'Editorial',
-    layout: '1x3',
-    frameBg: '#1F4E46',
-    frameText: '#FAF7F2',
-    pattern: 'stripes',
-    filter: 'retro',
-    caption: 'KPhoto · Ruang Tenang',
-    accentDot: '#F3D27A',
-    description: 'Strip tiga frame dengan warna hijau gelap dan sentuhan film retro.',
-  },
-  {
-    id: 'mentega-cerah',
-    name: 'Mentega Cerah',
-    category: 'Acara',
-    layout: '2x2',
-    frameBg: '#F3D27A',
-    frameText: '#1C1917',
-    pattern: 'grid',
-    filter: 'warm',
-    caption: 'KPhoto · Kumpul Bareng',
-    accentDot: '#BD3F2E',
-    description: 'Nuansa kuning mentega yang ceria dengan pola kotak tipis untuk foto grup.',
-  },
-  {
-    id: 'kraft-tunggal',
-    name: 'Kraft Tunggal',
-    category: 'Klasik',
-    layout: '1x1',
-    frameBg: '#EFE7DA',
-    frameText: '#1C1917',
-    pattern: 'solid',
-    filter: 'retro',
-    caption: 'KPhoto · Satu Potret',
-    accentDot: '#1F4E46',
-    description: 'Satu potret utama dengan margin bawah luas untuk catatan singkat.',
-  },
-  {
-    id: 'garis-studio',
-    name: 'Garis Studio',
-    category: 'Editorial',
-    layout: '1x4',
-    frameBg: '#FFFFFF',
-    frameText: '#1C1917',
-    pattern: 'stripes',
-    filter: 'warm',
-    caption: 'KPhoto · Edisi Studio',
-    accentDot: '#1F4E46',
-    description: 'Strip empat foto dengan garis tipis vertikal yang rapi.',
-  },
-  {
-    id: 'acara-malam',
-    name: 'Malam Perayaan',
-    category: 'Acara',
-    layout: '1x3',
-    frameBg: '#1C1917',
-    frameText: '#FAF7F2',
-    pattern: 'dots',
-    filter: 'original',
-    caption: 'KPhoto · Pesta & Acara',
-    accentDot: '#BD3F2E',
-    description: 'Bingkai gelap dengan bintik lembut untuk acara malam atau ulang tahun.',
-  },
+];
+
+export interface PresetFrame {
+  id: string;
+  name: string;
+  src: string;
+}
+
+export const PRESET_FRAMES: PresetFrame[] = [
+  { id: 'frame-1', name: 'Frame 1', src: '/frames/frame 1.png' },
+  { id: 'frame-2', name: 'Frame 2', src: '/frames/frame 2.png' },
+  { id: 'frame-3', name: 'Frame 3', src: '/frames/frame 3.png' },
 ];
 
 export const FAQ_ITEMS: { q: string; a: string }[] = [

@@ -121,13 +121,6 @@ export function usePeerRoom({
     setStatus('left');
   }, [cleanupAll]);
 
-  const send = useCallback((peerId: string, msg: Msg) => {
-    const conn = dataConnsRef.current.get(peerId);
-    if (conn && conn.open) {
-      conn.send(msg);
-    }
-  }, []);
-
   const broadcast = useCallback((msg: Msg) => {
     dataConnsRef.current.forEach((conn) => {
       if (conn.open) {
@@ -458,7 +451,6 @@ export function usePeerRoom({
     status,
     error,
     cameraError,
-    send,
     broadcast,
     leave,
     lockSession,

@@ -14,7 +14,7 @@ import { JoinRoomModal } from './JoinRoomModal';
 import { PhotoStripMockup } from './PhotoStripMockup';
 import { FAQ_ITEMS, STRIP_TEMPLATES, StripTemplate } from '../data/templates';
 
-const CATEGORIES = ['Semua', 'Klasik', 'Editorial', 'Acara', 'Film'] as const;
+const CATEGORIES = ['Semua', 'Klasik', 'Film'] as const;
 
 export function LandingPage() {
   const router = useRouter();
@@ -50,12 +50,7 @@ export function LandingPage() {
       ? STRIP_TEMPLATES
       : STRIP_TEMPLATES.filter((t) => t.category === activeCategory);
 
-  const heroTemplates = [
-    STRIP_TEMPLATES[0],
-    STRIP_TEMPLATES[2],
-    STRIP_TEMPLATES[3],
-    STRIP_TEMPLATES[1],
-  ];
+  const heroTemplates = STRIP_TEMPLATES;
 
   const openJoinFromMobile = () => {
     setMobileMenuOpen(false);
@@ -270,7 +265,7 @@ export function LandingPage() {
                 <PhotoStripMockup template={STRIP_TEMPLATES[0]} />
               </div>
               <div className="format-visual__grid">
-                <PhotoStripMockup template={STRIP_TEMPLATES[2]} />
+                <PhotoStripMockup template={STRIP_TEMPLATES[1] ?? STRIP_TEMPLATES[0]} />
               </div>
             </div>
 

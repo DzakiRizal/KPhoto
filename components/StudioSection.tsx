@@ -11,6 +11,7 @@ import {
   StripLayout,
   StripTemplate,
 } from '../data/templates';
+import { drawPattern } from '../lib/composeStrip';
 import { CameraIcon, DownloadIcon, RefreshIcon, UploadIcon } from './Icons';
 
 interface StudioSectionProps {
@@ -240,38 +241,7 @@ export const StudioSection: React.FC<StudioSectionProps> = ({ activeTemplate }) 
     ctx.fillRect(0, 0, canvasW, canvasH);
 
     // Subtle frame pattern
-    ctx.save();
-    if (pattern === 'dots') {
-      ctx.fillStyle = 'rgba(120, 113, 108, 0.22)';
-      for (let x = 16; x < canvasW; x += 22) {
-        for (let y = 16; y < canvasH; y += 22) {
-          ctx.beginPath();
-          ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    } else if (pattern === 'stripes') {
-      ctx.fillStyle = 'rgba(120, 113, 108, 0.12)';
-      for (let x = 0; x < canvasW; x += 20) {
-        ctx.fillRect(x, 0, 3, canvasH);
-      }
-    } else if (pattern === 'grid') {
-      ctx.strokeStyle = 'rgba(120, 113, 108, 0.14)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvasW; x += 24) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvasH);
-        ctx.stroke();
-      }
-      for (let y = 0; y < canvasH; y += 24) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvasW, y);
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
+    drawPattern(ctx, pattern, canvasW, canvasH);
 
     // Draw each slot
     const loadImage = (src: string) =>

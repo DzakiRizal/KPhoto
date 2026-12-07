@@ -90,14 +90,24 @@ export function detectHoles(img: ImageDataLike, opts: DetectHolesOptions = {}): 
   const minHoleHeight = rawBoxes.reduce((acc, r) => Math.min(acc, r.h), rawBoxes[0].h);
   const rowTolerance = minHoleHeight * 0.5;
 
-  const sorted = [...rawBoxes].sort((a, b) => {
-    const ayCenter = a.y + a.h / 2;
-    const byCenter = b.y + b.h / 2;
-    if (Math.abs(ayCenter - byCenter) <= rowTolerance) {
-      return a.x - b.x;
-    }
-    return ayCenter - byCenter;
-  });
+  const byY = [...rawBoxes].sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
+  const rows: Rect[][] = [];
 
-  return sorted.slice(0, maxHoles);
+  for (const box of byY) {
+    const centerY = box.y + box.h / 2;
+    const currentRow = rows[rows.length - 1];
+    if (!currentRow) {
+      rows.push([box]);
+      continue;
+    }
+    const anchorY = currentRow[0].y + currentRow[0].h / 2;
+    if (centerY - anchorY <= rowTolerance) {
+      currentRow.push(box);
+    } else {
+      rows.push([box]);
+    }
+  }
+
+  const ordered = rows.flatMap((row) => [...row].sort((a, b) => a.x - b.x));
+  return ordered.slice(0, maxHoles);
 }
